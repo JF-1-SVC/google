@@ -1,0 +1,155 @@
+:root {
+  --paper: #f2ecdf;
+  --paper-deep: #e8e0ce;
+  --card: #faf6ec;
+  --ink: #211f1a;
+  --ink-soft: #4c493f;
+  --muted: #686254;
+  --line: #d9d0bb;
+  --line-strong: #bfb39a;
+  --accent: #8d3524;
+  --accent-deep: #712a1c;
+  --accent-soft: #f0ddd5;
+  --on-accent: #fbf5ea;
+  --solid-bg: #211f1a;
+  --solid-text: #f9f4e8;
+  --solid-hover: #343128;
+  --hover: #f8f2e5;
+  --row-line: #efe8d9;
+  --last-move: #f3ead6;
+  --field-placeholder: #7d7666;
+  --avatar-light-bg: #fbf6ea;
+  --avatar-light-text: #211f1a;
+  --avatar-dark-bg: #211f1a;
+  --avatar-dark-text: #f8f2e4;
+  --watch-border: #cdbcae;
+  --message-text: #6d2a1c;
+  --premove-border: #a98c93;
+  --premove-bg: #f5ece9;
+  --premove-text: #5d3f48;
+  --underline: #cfc5ae;
+  --move-number: #a19a88;
+  --board-light: #e9dfc6;
+  --board-dark: #8f9d7d;
+  --board-frame: #d9cdb4;
+  --board-frame-line: #c5b89e;
+  --board-shadow: rgba(66, 51, 24, 0.16);
+  --board-inset: rgba(255, 255, 255, 0.55);
+  --card-shadow: rgba(66, 51, 24, 0.04);
+  --selection: #e6cbbf;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --paper: #171511;
+  --paper-deep: #211d17;
+  --card: #1e1b16;
+  --ink: #efe7d4;
+  --ink-soft: #c6bda9;
+  --muted: #9d937e;
+  --line: #343029;
+  --line-strong: #4a4437;
+  --accent: #d87553;
+  --accent-deep: #e58d6c;
+  --accent-soft: #3b251d;
+  --on-accent: #1b120e;
+  --solid-bg: #ece3d0;
+  --solid-text: #1a1712;
+  --solid-hover: #d8cdb5;
+  --hover: #25211a;
+  --row-line: #2b2721;
+  --last-move: #382e1f;
+  --field-placeholder: #8c8371;
+  --avatar-light-bg: #e9dfc9;
+  --avatar-light-text: #211f1a;
+  --avatar-dark-bg: #0e0d0a;
+  --avatar-dark-text: #f1e8d5;
+  --watch-border: #6a4a3d;
+  --message-text: #f0b59f;
+  --premove-border: #6d4a52;
+  --premove-bg: #2b2022;
+  --premove-text: #e0b7be;
+  --underline: #59513f;
+  --move-number: #7e7563;
+  --board-light: #e2d5b6;
+  --board-dark: #7c8b6b;
+  --board-frame: #3b3328;
+  --board-frame-line: #5a4d3d;
+  --board-shadow: rgba(0, 0, 0, 0.5);
+  --board-inset: rgba(255, 255, 255, 0.08);
+  --card-shadow: rgba(0, 0, 0, 0.3);
+  --selection: #5a3a2c;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#__next {
+  min-height: 100%;
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* A faint paper tooth so the page does not look like flat screen colour. */
+body::before {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  background-size: 140px 140px;
+  content: "";
+  mix-blend-mode: multiply;
+  opacity: 0.045;
+}
+
+html[data-theme="dark"] body::before {
+  mix-blend-mode: screen;
+  opacity: 0.035;
+}
+
+#__next {
+  position: relative;
+  z-index: 1;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+::selection {
+  background: var(--selection);
+  color: var(--ink);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
