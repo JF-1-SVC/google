@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "../styles/chess.module.css";
 
 function resultLine(state) {
@@ -24,6 +24,10 @@ export default function GamePanel({
   onRematch,
   onCancelPremove,
   onTakeSeat,
+  onResign,
+  onOfferDraw,
+  onRespondDraw,
+  onCancelDraw,
   premove,
   promotion,
   onPromotionChange,
@@ -31,14 +35,26 @@ export default function GamePanel({
   message,
 }) {
   const listRef = useRef(null);
+  const [confirmingResign, setConfirmingResign] = useState(false);
   const history = state?.move_history || [];
   const openSeat = state && (!state.players.white || !state.players.black);
   const heading = openSeat && !state?.game_over ? "Waiting for an opponent" : state?.status;
+  const drawOffer = state?.draw_offer || null;
+  const offerFromOpponent = Boolean(
+    drawOffer && !spectator && state?.color && drawOffer.by !== state.color
+  );
 
   useEffect(() => {
     const node = listRef.current;
     if (node) node.scrollTop = node.scrollHeight;
   }, [history.length]);
+
+  useEffect(() => {
+    if (!state?.game_over) return;
+    // The confirmation belongs to the active game; clear it when the game ends.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setConfirmingResign(false);
+  }, [state?.game_over]);
 
   if (!state) return null;
 
@@ -63,6 +79,90 @@ export default function GamePanel({
           {heading}
         </h2>
         <p className={styles.statusSub}>{resultLine(state)}</p>
+
+        {spectator && drawOffer && (
+          <p className={styles.offerNote}>A draw offer is on the table.</p>
+        )}
+
+        {!spectator && !state.game_over && !openSeat && (
+          <div className={styles.gameActions}>
+            {confirmingResign ? (
+              <div aria-live="assertive" className={styles.resignConfirm} role="alert">
+                <p>Resign this game? Your opponent will be awarded the win.</p>
+                <div className={styles.actionRow}>
+                  <button
+                    className={styles.confirmResignButton}
+                    disabled={busy}
+                    onClick={() => {
+                      setConfirmingResign(false);
+                      onResign();
+                    }}
+                    type="button"
+                  >
+                    Yes, resign
+                  </button>
+                  <button disabled={busy} onClick={() => setConfirmingResign(false)} type="button">
+                    Keep playing
+                  </button>
+                </div>
+              </div>
+            ) : drawOffer ? (
+              <div className={styles.drawOfferBox}>
+                {offerFromOpponent ? (
+                  <>
+                    <p>
+                      <strong>{state.players?.[drawOffer.by] || "Your opponent"}</strong> offers a draw.
+                    </p>
+                    <div className={styles.actionRow}>
+                      <button
+                        className={styles.acceptButton}
+                        disabled={busy}
+                        onClick={() => onRespondDraw(true)}
+                        type="button"
+                      >
+                        Accept draw
+                      </button>
+                      <button disabled={busy} onClick={() => onRespondDraw(false)} type="button">
+                        Decline
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p>Draw offered. Waiting for your opponent.</p>
+                    <div className={styles.actionRow}>
+                      <button disabled={busy} onClick={onCancelDraw} type="button">
+                        Withdraw offer
+                      </button>
+                      <button
+                        className={styles.resignButton}
+                        disabled={busy}
+                        onClick={() => setConfirmingResign(true)}
+                        type="button"
+                      >
+                        Resign
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className={styles.actionRow}>
+                <button disabled={busy} onClick={onOfferDraw} type="button">
+                  Offer draw
+                </button>
+                <button
+                  className={styles.resignButton}
+                  disabled={busy}
+                  onClick={() => setConfirmingResign(true)}
+                  type="button"
+                >
+                  Resign
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {(message || state.game_over) && (
           <div className={styles.statusFoot}>
@@ -116,7 +216,7 @@ export default function GamePanel({
             Sound {soundOn ? "on" : "off"}
           </button>
         </div>
-        {!spectator && !state.game_over && (
+        {!spectator && !state.game_over && !openSeat && (
           <p className={styles.toolHint}>
             Premove: pick up a piece while your opponent is thinking. Right-click the board to cancel.
           </p>

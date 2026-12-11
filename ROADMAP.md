@@ -12,6 +12,11 @@ the next round of work.
   follows the operating system preference.
 - A knight redrawn from the supplied reference: left-facing profile with an ear notch,
   almond eye, open-mouth silhouette, and a soft mane line, fitted to the set's base.
+- Resign and draw offers: a confirmation step before resigning, accept/decline/withdraw
+  draw offers, implicit decline when a move is played, and result/rematch handling.
+- Leave-forfeit: the Leave button ends a live game immediately, and closing/navigating
+  away sends a `pagehide` beacon that forfeits after a grace period. Presence heartbeats
+  cover crashes, while refreshes and bfcache restores keep the seat.
 - Fully responsive board and panel: desktop, laptop, Chromebook, tablet, phone, and
   short landscape windows. The board fits the viewport without horizontal scrolling.
 - Spectating: live-tables lobby, `?room=CODE&watch=1`, spectator sessions that never
@@ -33,10 +38,9 @@ needs a design and a few days.
    Offer `5|0`, `10|0`, `10|5`, `∞`. Store `startedAt`, increment, and the last move's
    timestamp on the server; compute remaining time in state so both clients agree.
    Add flag detection and a timeout result. This also makes resign/draw worthwhile.
-2. **Resign, draw offers, abort — M.** A player currently cannot concede, and a seat
-   stays occupied until the room expires. Add `resign`, `draw` (offer/accept/decline),
-   and `abort` before the second move. Add `leave seat`/`drop player` so a new friend can
-   take over a seat after someone leaves for good.
+2. **Abort and seat release — M.** Resignation, draw offers, and leave-forfeits are now
+   in place. Add `abort` before the second move, and free/reassign a seat after a player
+   leaves so a new opponent can sit down without opening a new table.
 3. **PGN export and move review — M.** Replay the game from the move list on the client
    with chess.js: click a move to see that position, arrow keys to step, a "live" button
    to return. Add copy/download PGN with player names and result. Very high value for a

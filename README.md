@@ -12,6 +12,8 @@ screen. No accounts, no clocks, no installs.
 
 ![A game in progress in light mode](docs/screenshots/game.png)
 
+![A draw offer waiting to be accepted or declined](docs/screenshots/game-draw-offer.png)
+
 ![A game in progress in dark mode](docs/screenshots/game-dark.png)
 
 A phone-sized game view is in [`docs/screenshots/game-phone.png`](docs/screenshots/game-phone.png).
@@ -32,6 +34,15 @@ The knight was redrawn from this reference silhouette and fitted to the set's ba
   square. The move is queued and played automatically if it is legal when your turn
   arrives. Click the queued origin/destination again, press Escape, or right-click the
   board to cancel. Promotion uses the piece selected under the board panel.
+- **Resign or agree to a draw.** Two buttons sit under the game status while a game is
+  live. Resigning ends the game immediately (with a confirmation step). A draw offer can
+  be accepted, declined, or withdrawn; a move also implicitly declines a pending offer.
+  The result and status appear for both players and spectators, and a rematch is
+  available afterwards.
+- **Leaving forfeits.** Pressing **Leave** ends a live game in the opponent's favour
+  immediately. Closing or navigating away sends a `pagehide` beacon; the opponent wins
+  after a short grace period. A presence heartbeat covers crashes and lost beacons, and
+  a quick refresh or back/forward restore keeps the seat instead of forfeiting.
 - **Rematch.** When the game ends, both seated players can agree to a rematch.
 - **The small things.** Board flip, a quiet sound option, material advantage, clickable
   invite links, recent tables, keyboard board navigation, and a responsive layout that
@@ -96,9 +107,19 @@ styles/                 the paper-and-ink themes and responsive layout
   A `play` join takes an open seat when possible; if both seats are taken it returns a
   spectator session (`mode: "watch"`, `color: null`) rather than an error.
 - `state` — `{ room, token }`; safe to call without a token, in which case the response
-  has `color: null` and no legal moves. Reading a room does not take the write lock.
+  has `color: null` and no legal moves. Reading a room does not take the write lock. A
+  seated player's poll also refreshes their presence and detects an opponent who has
+  gone away.
 - `move` — `{ room, token, move }`; `move` is UCI (`e2e4`, `e7e8q`). Only the player to
-  move can move.
+  move can move. A successful move implicitly declines any pending draw offer.
+- `resign` — `{ room, token }`; ends the game in the opponent's favour.
+- `offer_draw` — `{ room, token }`; puts a draw offer on the table.
+- `respond_draw` — `{ room, token, accept }`; the opponent accepts or declines an offer.
+- `cancel_draw` — `{ room, token }`; the offering player withdraws their own offer.
+- `leave` — `{ room, token }`; ends a live game in the opponent's favour. Sent by the
+  Leave button through a beacon.
+- `disconnect` — `{ room, token }`; internal beacon sent on `pagehide`. It marks the
+  player away with a short grace; the opponent's next poll applies the forfeit.
 - `rematch` — `{ room, token }`; records one vote, and starts a fresh game when both
   seated players have voted.
 

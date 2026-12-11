@@ -12,6 +12,7 @@ import {
   origin,
   parseFen,
   postGame,
+  postGameBeacon,
   readPlayerName,
   readStoredToken,
   rememberRoom,
@@ -92,6 +93,7 @@ export default function Home() {
   const soundRef = useRef(true);
   const sendingRef = useRef(false);
   const autoJoinRef = useRef("");
+  const departingRef = useRef(false);
 
   useEffect(() => {
     sessionRef.current = session;
@@ -133,10 +135,12 @@ export default function Home() {
     if (previous && next.version !== previous.version) {
       if (previous.game_over && !next.game_over) {
         playSound("start", soundRef.current);
+        setMessage("");
+      } else if (!previous.game_over && next.game_over) {
+        playSound("end", soundRef.current);
       } else if (next.last_move && next.last_move !== previous.last_move) {
         const san = next.move_history?.[next.move_history.length - 1] || "";
-        if (next.game_over) playSound("end", soundRef.current);
-        else if (next.check && !previous.check) playSound("check", soundRef.current);
+        if (next.check && !previous.check) playSound("check", soundRef.current);
         else if (san.includes("x")) playSound("capture", soundRef.current);
         else playSound("move", soundRef.current);
       }
@@ -167,6 +171,53 @@ export default function Home() {
     },
     [acceptState]
   );
+
+  const sendAction = useCallback(
+    async (action, payload = {}) => {
+      const current = sessionRef.current;
+      if (!current) return null;
+      setBusy(true);
+      try {
+        const data = await postGame({
+          action,
+          room: current.room,
+          token: current.token,
+          ...payload,
+        });
+        if (data.state) acceptState(data.state);
+        return data;
+      } catch (error) {
+        setMessage(error.message);
+        return null;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [acceptState]
+  );
+
+  const resignGame = useCallback(async () => {
+    const data = await sendAction("resign");
+    if (data) setMessage("");
+  }, [sendAction]);
+
+  const offerDraw = useCallback(async () => {
+    const data = await sendAction("offer_draw");
+    if (data) setMessage("");
+  }, [sendAction]);
+
+  const respondDraw = useCallback(
+    async (accept) => {
+      const data = await sendAction("respond_draw", { accept });
+      if (data) setMessage(accept ? "" : "Draw offer declined.");
+    },
+    [sendAction]
+  );
+
+  const cancelDraw = useCallback(async () => {
+    const data = await sendAction("cancel_draw");
+    if (data) setMessage("Draw offer withdrawn.");
+  }, [sendAction]);
 
   const maybeRunPremove = useCallback(
     (next) => {
@@ -243,6 +294,7 @@ export default function Home() {
 
       sessionRef.current = nextSession;
       stateRef.current = data.state;
+      departingRef.current = false;
       setSession(nextSession);
       setState(data.state);
       setSelected(null);
@@ -276,6 +328,14 @@ export default function Home() {
   }, []);
 
   const leaveRoom = useCallback(() => {
+    const current = sessionRef.current;
+    if (current?.color) {
+      departingRef.current = true;
+      // Use beacons so the requests survive the page changing state/navigating.
+      // The disconnect is a fallback if the explicit leave request loses a race.
+      postGameBeacon({ action: "leave", room: current.room, token: current.token });
+      postGameBeacon({ action: "disconnect", room: current.room, token: current.token });
+    }
     sessionRef.current = null;
     stateRef.current = null;
     setSession(null);
@@ -446,6 +506,31 @@ export default function Home() {
       if (timer) window.clearTimeout(timer);
     };
   }, [acceptState, hasPremove, maybeRunPremove, session]);
+
+  useEffect(() => {
+    if (!session?.color) return undefined;
+    const handlePageHide = () => {
+      if (departingRef.current) return;
+      postGameBeacon({ action: "disconnect", room: session.room, token: session.token });
+    };
+    const handlePageShow = (event) => {
+      if (!event.persisted) return;
+      // Restored from the back/forward cache: re-establish presence and clear
+      // the disconnect marker written by pagehide.
+      postGame({
+        action: "join",
+        room: session.room,
+        name: session.name,
+        token: session.token,
+      }).catch(() => {});
+    };
+    window.addEventListener("pagehide", handlePageHide);
+    window.addEventListener("pageshow", handlePageShow);
+    return () => {
+      window.removeEventListener("pagehide", handlePageHide);
+      window.removeEventListener("pageshow", handlePageShow);
+    };
+  }, [session]);
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -619,11 +704,15 @@ export default function Home() {
                 busy={busy}
                 copied={copied}
                 message={message}
+                onCancelDraw={cancelDraw}
                 onCancelPremove={() => setPremove(null)}
                 onCopy={copyInvite}
                 onFlip={() => setOrientation((current) => (current === "white" ? "black" : "white"))}
+                onOfferDraw={offerDraw}
                 onPromotionChange={setPromotion}
                 onRematch={requestRematch}
+                onResign={resignGame}
+                onRespondDraw={respondDraw}
                 onTakeSeat={takeSeat}
                 onToggleSound={() => {
                   const next = !soundOn;
